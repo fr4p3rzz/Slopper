@@ -40,6 +40,7 @@ Slopper uses no cloud, no remote APIs and no telemetry. Training and generation 
 The archives that make projects like this possible are run by volunteers and funded by donations. Slopper treats them as **donors to thank, not resources to exploit**.
 
 - **Official channels only.** Downloads use the method each source publishes for bulk access: dumps, weekly archives, rsync mirrors or official APIs. Slopper never scrapes websites.
+- **Respect the policies.** If a source in their policies and robotx.txt explicitly reports that its content cannot be used, or has a limited use, for AI-Training this rule must be respected even if the content is public domain.
 - **Polite pace.** Requests are sequential, with cooldowns and no parallel connections.
 - **Local first.** Data already on disk is reused instead of downloaded again.
 - **Visible credits.** Every source is credited, with a link to it and to its donation page, even where the license does not require it. The volunteers' production credits found in the texts are preserved in the manifest so they can be credited too.
