@@ -17,6 +17,7 @@ def resolve_artifacts_dir() -> Path:
 
 ARTIFACTS_DIR: Final[Path] = resolve_artifacts_dir()
 RAW_DIR: Final[Path] = ARTIFACTS_DIR / "raw"
+CLEAN_DIR: Final[Path] = ARTIFACTS_DIR / "clean"
 MANIFEST_DIR: Final[Path] = ARTIFACTS_DIR / "manifest"
 CURATION_DIR: Final[Path] = ARTIFACTS_DIR / "curation"
 RUNS_DIR: Final[Path] = ARTIFACTS_DIR / "runs"

@@ -1,7 +1,8 @@
 [project]
 name = "slopper"
 version = "0.1.0"
-description = "Add your description here"
+description = "A fully local, self-trained, ethically sourced AI for dreamlike 2022-2023 style text and images"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "Francesco Peruzzi" }

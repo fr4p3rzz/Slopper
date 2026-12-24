@@ -1,2 +1,186 @@
 # Slopper
-A fully-local, ethical AI trained specifically to create hallucinations and 2022-2023-like AI slop
+
+A fully local, ethically sourced AI that you train yourself, from random weights, to produce dreamlike text and images in the style of 2022–2023 "AI slop": the uncanny, over-saturated, half-coherent output of early generative models, recreated on purpose as an aesthetic.
+
+Every generated asset carries metadata that links it back to the model checkpoint and to the exact data manifest that produced it.
+
+> **This repository ships no data and no weights.** It contains an untrained, runnable AI and the tools to build your own corpus. What you train it on is your choice and your responsibility (see [Responsibility](#responsibility)).
+
+---
+
+## Principles
+
+Slopper rests on three constraints that are not negotiable.
+
+### 1. Self-trained
+Every weight starts from random initialization. Slopper uses no external checkpoint, weight file or tokenizer, and no hidden pre-trained network. That excludes pretrained `torchvision` weights, LPIPS, CLIP, FID, external captioners, background removers, pretrained upscalers and pretrained tokenizers. The tokenizer, the image codec, the models and the captioner are all trained from your own data.
+
+### 2. Ethical data
+- **Allowed licenses:** Public Domain, CC0, CC BY and CC BY-SA, plus data you generate yourself. The manifest schema enforces this list: a file with any other license cannot be registered.
+- **Public domain means public domain in the EU.** Every listed person, including translators and editors, must have died more than 70 years ago. A text that is free in the US but still protected in the EU is excluded.
+- **Every file is traceable.** It has a row in a SQLite manifest with its source, source URL, author, license, license URL, retrieval date and SHA-256 hash. Cleaned files are recorded as *derived* files that point back to their source row. Each checkpoint records the hash of the manifest it was trained on.
+- **Exclusion is recorded.** A file that fails a check is not deleted from the manifest: it gets an `excluded_reason`, so it is always clear what was left out and why.
+- **When in doubt, exclude.** The cleaning step screens every text for grey zones and excludes, among others:
+  - texts marked as copyrighted and published with permission;
+  - non-commercial-only editions;
+  - modern copyright notices (e.g. a recent foreword inside an old book);
+  - "reprinted by permission" notices;
+  - anthologies whose individual contributors cannot be verified;
+  - editions superseded by a better copy already in the corpus.
+
+**Known limitation:** automated screening cannot catch everything. For example, an anthology that shows none of the signals above may still contain a contributor whose work is protected in the EU. The checks are deliberately conservative and their rules are in the code for anyone to inspect and improve.
+
+### 3. Local
+Slopper uses no cloud, no remote APIs and no telemetry. Training and generation run on your machine; the generation tool listens only on `127.0.0.1`.
+
+---
+
+## Respecting sources
+
+The archives that make projects like this possible are run by volunteers and funded by donations. Slopper treats them as **donors to thank, not resources to exploit**.
+
+- **Official channels only.** Downloads use the method each source publishes for bulk access: dumps, weekly archives, rsync mirrors or official APIs. Slopper never scrapes websites.
+- **Polite pace.** Requests are sequential, with cooldowns and no parallel connections.
+- **Local first.** Data already on disk is reused instead of downloaded again.
+- **Visible credits.** Every source is credited, with a link to it and to its donation page, even where the license does not require it. The volunteers' production credits found in the texts are preserved in the manifest so they can be credited too.
+
+If you use Slopper with a source, please consider supporting it.
+
+| Source | Used for | Support |
+|---|---|---|
+| [Project Gutenberg](https://www.gutenberg.org/) | Public domain texts | [Donate](https://www.gutenberg.org/donate/) |
+
+More sources (for Italian texts and for images) will be added together with their own policy checks.
+
+---
+
+## Architecture
+
+```
+sources ──▶ manifest (SQLite) ──▶ cleaning & screening ──▶ corpus
+                                                            │
+                         ┌──────────────────────────────────┼──────────────────────────┐
+                         ▼                                  ▼                          ▼
+               bilingual BPE tokenizer             VQ-VAE image codec          captions & tags
+                   (sentencepiece)              256 px → 32×32 tokens
+                         │                                  │
+                         ▼                                  ▼
+               "Poet": Llama-style GPT  ──weights──▶  "Painter": unified transformer
+               text generation, GGUF             [tag][text][image tokens]
+                         │                                  │
+                         └──────────────┬───────────────────┘
+                                        ▼
+                     local generation tool (Gradio, 127.0.0.1)
+                                        ▼
+                     PNG + JSON metadata export
+```
+
+- **Tokenizer:** a bilingual (Italian and English) BPE vocabulary trained with `sentencepiece`, with language tags.
+- **Poet:** a small GPT with a Llama-style architecture (RMSNorm, RoPE, SwiGLU), from a few million to about a hundred million parameters. It is exportable to GGUF.
+- **Image codec:** a VQ-VAE trained with an L1 loss and its own discriminator (no perceptual losses from pretrained networks). It turns 256 px images into 32×32 discrete tokens.
+- **Painter:** a transformer that reads tags, text and image tokens in one sequence. It can start from the Poet's weights, which are self-trained as well.
+- **The slop knob:** classifier-free guidance scale. Small models plus guidance give the characteristic dreamlike, almost-right look. The guidance scale is exposed as a control.
+
+Model sizes are chosen to train on a single consumer GPU (about 10 GB of VRAM) while keeping the machine usable.
+
+---
+
+## Asset export
+
+The generation tool writes each image as a PNG plus a JSON sidecar. The sidecar holds the prompt, tags, seed, guidance scale, model checkpoint and manifest hash, so every asset can be traced back to the data that shaped it. Icons and UI elements are generated on a solid magenta background for chroma-key transparency.
+
+### A possible use: game development
+
+Slopper's creator is a game developer, and one of the reasons for starting the project was to bring this aesthetic into games. Game engines are therefore a natural place to use it, but they are **not part of Slopper's core**. Two optional integrations are in sight:
+- pointing the export folder at a Unity project (for example `Assets/Generated/`), so assets arrive with their metadata;
+- converting the Poet to GGUF and running it through a local LLM runtime inside the game, for text generated on the player's machine.
+
+The `game/` folder is reserved for such experiments.
+
+---
+
+## Status
+
+| Step | Description | State |
+|---|---|---|
+| 0 | Environment and offline training test | Done |
+| 1 | Text pipeline: sources, license filtering, screening, cleaning, manifest | In progress |
+| 2 | Bilingual tokenizer | Planned |
+| 3 | Poet (small GPT), GGUF export | Planned |
+| 4 | Image pipeline | Planned |
+| 5–7 | Image codec, pre-tokenization, Painter | Planned |
+| 8–9 | Optional judge and upscaler, both self-trained | Planned |
+| 10 | Generation tool and asset export | Planned |
+
+---
+
+## Getting started
+
+Requirements: Linux, Python 3.12, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU with CUDA, and `rsync`.
+
+```bash
+git clone <this repository>
+cd Slopper/ml
+uv sync
+```
+
+### Where data lives
+All data, manifests and checkpoints go in a single data directory, `artifacts/` inside the repository by default (it is git-ignored). To keep data elsewhere:
+
+```bash
+export SLOPPER_DATA_DIR=/path/to/your/slopper-data
+```
+
+The manifest stores paths relative to this directory, so you can move it without breaking the manifest.
+
+### Building a text corpus from Project Gutenberg
+1. **Download the official weekly archive** of plain-text books (about 11 GB). This is one of the bulk methods Project Gutenberg offers in its [robot access policy](https://www.gutenberg.org/policy/robot_access.html):
+   ```bash
+   mkdir -p "$SLOPPER_DATA_DIR/raw/gutenberg/archive"   # or artifacts/raw/gutenberg/archive
+   cd "$SLOPPER_DATA_DIR/raw/gutenberg/archive"
+   curl -L -C - -o txt-files.tar.zip https://www.gutenberg.org/cache/epub/feeds/txt-files.tar.zip
+   ```
+2. **(Optional) Write your own curation file** at `<data dir>/curation/gutenberg.toml`. Without it, every book in the catalog that is public domain in the EU, in the supported languages, is selected. A book is kept if it matches any of the rules:
+   ```toml
+   languages_taken_whole = []          # languages to take in full, e.g. ["it"]
+   bookshelves = ["Category: Poetry"]  # Gutenberg bookshelves to include
+   subject_patterns = ['Folklore']     # case-insensitive regular expressions on subjects
+   ```
+   Manual exclusions go in `<data dir>/curation/gutenberg_exclusions.toml`:
+   ```toml
+   [[exclusions]]
+   id = 12345
+   note = "why this book is excluded"
+   ```
+3. **Extract, screen and clean:**
+   ```bash
+   uv run python -m slopper.data.gutenberg        # select from the catalog and extract from the archive
+   uv run python -m slopper.data.gutenberg_clean  # screen for grey zones, strip boilerplate, normalize
+   uv run python -m slopper.data.manifest         # row counts and manifest hash
+   ```
+   - Books missing from the weekly archive are fetched from an official rsync mirror in a single connection.
+   - Each run resumes where it stopped and never duplicates rows.
+
+### Privacy defaults
+```bash
+export HF_HUB_DISABLE_TELEMETRY=1
+export GRADIO_ANALYTICS_ENABLED=False
+```
+
+---
+
+## Responsibility
+
+Slopper ships **without any corpus and without any trained weights**, on purpose. Anyone can build their own dataset and train their own models.
+
+- **You are solely responsible** for the data you collect, for checking that its licenses allow your use in your jurisdiction, for respecting each source's terms and access policies, and for what you train and generate.
+- The screening tools in this repository help, but they are **not legal advice** and **not a guarantee**. They are conservative heuristics with known limitations (see [Principles](#2-ethical-data)).
+- The authors of Slopper are not responsible for datasets built, models trained or content generated by others with this code.
+
+---
+
+## License
+
+The Slopper **code** is released under the [MIT License](LICENSE).
+
+The license covers the code only. Data you collect keeps its own license (public domain, CC0, CC BY, CC BY-SA…), as recorded in your manifest, and models you train inherit the obligations of the data they were trained on (for example, attribution for CC BY and CC BY-SA sources).
