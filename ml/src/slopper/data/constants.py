@@ -55,3 +55,11 @@ OLD_MAC_NEWLINE: Final[str] = "\r"
 NEWLINE: Final[str] = "\n"
 PARAGRAPH_SEPARATOR: Final[str] = "\n\n"
 EXCESS_BLANK_LINES_PATTERN: Final[str] = r"\n{3,}"
+
+WRAP_MIN_LINES: Final[int] = 3
+WRAP_MIN_WIDTH: Final[int] = 60
+WRAP_MAX_WIDTH: Final[int] = 80
+WRAP_WIDTH_TOLERANCE: Final[int] = 15
+WRAP_FULL_LINE_SHARE: Final[float] = 0.8
+WRAP_TWO_LINE_MIN_FIRST: Final[int] = 60
+SPACE: Final[str] = " "

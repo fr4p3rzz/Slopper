@@ -31,28 +31,37 @@ from slopper.data.manifest import (
 )
 from slopper.data.text_normalize import normalize_text
 from slopper.data.wikisource_clean_constants import (
+    BLOCK_TAG_PATTERN,
+    BLOCK_TEMPLATES,
     CELL_SEPARATOR,
     CELL_TAGS,
     CLEAN_FILE_TEMPLATE,
     CLEAN_WIKISOURCE_DIR,
     CREDIT_NOTE_TEMPLATE,
+    DETACHED_INITIAL_PATTERN,
     DROPPED_LINK_NAMESPACES,
     DROPPED_TAGS,
     DUPLICATE_REASON_LIKE,
-    FORMATTING_TAG_PATTERN,
+    HARD_BREAK,
     INLINE_SPACE_RUN_PATTERN,
+    INLINE_TAG_PATTERN,
     LINE_BREAK,
     LEFTOVER_TAG_PATTERN,
     LINE_BREAK,
     LINE_BREAK_TAGS,
     LINK_NAMESPACE_SEPARATOR,
+    LINK_PARAM_SEPARATOR,
     LINE_INDENT_MARKER_PATTERN,
     LIST_MARKER_TAGS,
     MAGIC_WORD_PATTERN,
+    MAX_INITIAL_LETTERS,
+    MAX_RENDER_PASSES,
     MIN_CLEAN_CHARACTERS,
     NO_BREAK_SPACE,
     PAGE_URL_PREFIX,
+    PARAGRAPH_BREAK,
     PARSER_FUNCTION_PREFIX,
+    POEM_TAG,
     PROCESSOR_NAME,
     PROCESSOR_VERSION,
     PROGRESS_EVERY_FILES,
@@ -60,8 +69,10 @@ from slopper.data.wikisource_clean_constants import (
     REASON_SEPARATOR,
     REASON_TOO_SHORT,
     ROW_TAG,
+    SOURCE_PARAGRAPH_BREAK_PATTERN,
     SPACE,
     TEMPLATE_DISPLAY_PARAMS,
+    TEMPLATE_OPEN,
     WIKI_QUOTE_PATTERN,
 )
 from slopper.data.wikisource_constants import SOURCE_NAME
@@ -69,7 +80,10 @@ from slopper.paths import ARTIFACTS_DIR
 
 MAGIC_WORD_REGEX: re.Pattern[str] = re.compile(MAGIC_WORD_PATTERN)
 INLINE_SPACE_RUN_REGEX: re.Pattern[str] = re.compile(INLINE_SPACE_RUN_PATTERN)
-FORMATTING_TAG_REGEX: re.Pattern[str] = re.compile(FORMATTING_TAG_PATTERN)
+BLOCK_TAG_REGEX: re.Pattern[str] = re.compile(BLOCK_TAG_PATTERN)
+INLINE_TAG_REGEX: re.Pattern[str] = re.compile(INLINE_TAG_PATTERN)
+SOURCE_PARAGRAPH_BREAK_REGEX: re.Pattern[str] = re.compile(SOURCE_PARAGRAPH_BREAK_PATTERN)
+DETACHED_INITIAL_REGEX: re.Pattern[str] = re.compile(DETACHED_INITIAL_PATTERN)
 LEFTOVER_TAG_REGEX: re.Pattern[str] = re.compile(LEFTOVER_TAG_PATTERN)
 WIKI_QUOTE_REGEX: re.Pattern[str] = re.compile(WIKI_QUOTE_PATTERN)
 LINE_INDENT_MARKER_REGEX: re.Pattern[str] = re.compile(LINE_INDENT_MARKER_PATTERN)
@@ -99,18 +113,33 @@ def render_template(template: Template, dropped: Counter[str]) -> str:
     key: str
     for key in params:
         if template.has(key):
-            return render(template.get(key).value, dropped)
+            return as_block(name, render(template.get(key).value, dropped))
     return ""
+
+
+def as_block(name: str, content: str) -> str:
+    if name in BLOCK_TEMPLATES:
+        return HARD_BREAK + content + HARD_BREAK
+    return content
 
 
 def render_wikilink(link: Wikilink, dropped: Counter[str]) -> str:
     target: str = str(link.title).strip()
     namespace: str = target.split(LINK_NAMESPACE_SEPARATOR, 1)[0].strip().lower()
     if LINK_NAMESPACE_SEPARATOR in target and namespace in DROPPED_LINK_NAMESPACES:
-        return ""
+        return image_initial(link)
     if link.text is not None:
         return render(link.text, dropped)
     return target.rsplit(LINK_NAMESPACE_SEPARATOR, 1)[-1]
+
+
+def image_initial(link: Wikilink) -> str:
+    if link.text is None:
+        return ""
+    alternative: str = str(link.text).rsplit(LINK_PARAM_SEPARATOR, 1)[-1].strip()
+    if len(alternative) <= MAX_INITIAL_LETTERS and alternative.isalpha():
+        return alternative
+    return ""
 
 
 def render_tag(tag: Tag, dropped: Counter[str]) -> str:
@@ -118,16 +147,18 @@ def render_tag(tag: Tag, dropped: Counter[str]) -> str:
     if name in DROPPED_TAGS:
         return ""
     if name in LINE_BREAK_TAGS:
-        return LINE_BREAK
+        return HARD_BREAK
     if name in LIST_MARKER_TAGS and tag.wiki_markup:
-        return ""
+        return HARD_BREAK
     if tag.contents is None:
         return ""
     inner: str = render(tag.contents, dropped)
     if name in CELL_TAGS:
         return inner + CELL_SEPARATOR
     if name == ROW_TAG:
-        return inner + LINE_BREAK
+        return inner + HARD_BREAK
+    if name == POEM_TAG:
+        return HARD_BREAK + inner.strip(LINE_BREAK).replace(LINE_BREAK, HARD_BREAK) + HARD_BREAK
     return inner
 
 
@@ -143,7 +174,7 @@ def render_node(node: Node, dropped: Counter[str]) -> str:
     if isinstance(node, HTMLEntity):
         return node.normalize()
     if isinstance(node, Heading):
-        return LINE_BREAK + render(node.title, dropped).strip() + LINE_BREAK
+        return PARAGRAPH_BREAK + render(node.title, dropped).strip() + PARAGRAPH_BREAK
     if isinstance(node, ExternalLink) and node.title is not None:
         return render(node.title, dropped)
     if isinstance(node, Comment):
@@ -156,14 +187,21 @@ def render(code: Wikicode, dropped: Counter[str]) -> str:
 
 
 def wikitext_to_plain(wikitext: str, dropped: Counter[str]) -> str:
-    unformatted: str = FORMATTING_TAG_REGEX.sub("", wikitext)
-    plain: str = render(mwparserfromhell.parse(unformatted), dropped)
+    unformatted: str = INLINE_TAG_REGEX.sub("", BLOCK_TAG_REGEX.sub(HARD_BREAK, wikitext))
+    rendered: str = render(mwparserfromhell.parse(unformatted), dropped)
+    passes: int = 1
+    while TEMPLATE_OPEN in rendered and passes < MAX_RENDER_PASSES:
+        rendered = render(mwparserfromhell.parse(rendered), dropped)
+        passes += 1
+    paragraphs: list[str] = SOURCE_PARAGRAPH_BREAK_REGEX.split(rendered)
+    plain: str = PARAGRAPH_BREAK.join(paragraph.replace(LINE_BREAK, SPACE) for paragraph in paragraphs)
+    plain = plain.replace(HARD_BREAK, LINE_BREAK)
     plain = LEFTOVER_TAG_REGEX.sub("", plain)
     plain = WIKI_QUOTE_REGEX.sub("", plain)
     plain = MAGIC_WORD_REGEX.sub("", plain).replace(NO_BREAK_SPACE, SPACE)
     plain = INLINE_SPACE_RUN_REGEX.sub(SPACE, plain)
     lines: list[str] = [LINE_INDENT_MARKER_REGEX.sub("", line.strip()) for line in plain.split(LINE_BREAK)]
-    return normalize_text(LINE_BREAK.join(lines))
+    return normalize_text(DETACHED_INITIAL_REGEX.sub(r"\1", LINE_BREAK.join(lines)))
 
 
 def title_of_url(source_url: str) -> str:

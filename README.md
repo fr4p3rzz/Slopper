@@ -107,8 +107,8 @@ The `game/` folder is reserved for such experiments.
 | Step | Description | State |
 |---|---|---|
 | 0 | Environment and offline training test | Done |
-| 1 | Text pipeline: sources, license filtering, screening, cleaning, manifest | In progress |
-| 2 | Bilingual tokenizer | Planned |
+| 1 | Text pipeline: sources, license filtering, screening, cleaning, manifest | Done |
+| 2 | Bilingual tokenizer | Done |
 | 3 | Poet (small GPT), GGUF export | Planned |
 | 4 | Image pipeline | Planned |
 | 5–7 | Image codec, pre-tokenization, Painter | Planned |
@@ -193,6 +193,14 @@ uv run python -m slopper.data.wikisource_clean     # convert wiki markup to plai
 uv run python -m slopper.data.credits
 ```
 This writes `<data dir>/credits/`: a `CREDITS.md` summary with every source and its donation page, plus the full list of texts used (Markdown for reading, TSV for tools), with authors, links, licenses and the volunteers who produced each text. Keep it next to anything you build or share from your corpus.
+
+### Training the tokenizer
+```bash
+uv run python -m slopper.tokenizer.sample   # balanced Italian/English sample, with a held-out test set
+uv run python -m slopper.tokenizer.train    # train candidate vocabulary sizes and compare them
+uv run python -m slopper.tokenizer.train --vocab 28000   # or train a single size
+```
+The tokenizer is a byte-fallback BPE trained from scratch with SentencePiece on your own corpus: no external vocabulary. Both languages get the same weight in the sample, so neither is split into smaller pieces than the other. Each model is saved with a JSON file holding its settings, its test results and the hash of the manifest it was trained from.
 
 ### Privacy defaults
 ```bash

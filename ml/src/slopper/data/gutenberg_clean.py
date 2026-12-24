@@ -61,6 +61,7 @@ from slopper.data.text_normalize import (
     normalize_newlines,
     normalize_text,
     split_paragraphs,
+    unwrap_paragraph,
 )
 from slopper.paths import ARTIFACTS_DIR
 
@@ -139,7 +140,7 @@ def clean_body(body: str) -> CleanedText:
     paragraphs: list[str]
     credit_note: str | None
     paragraphs, credit_note = extract_credits(split_paragraphs(normalized))
-    kept: list[str] = [cleaned for cleaned in map(drop_boilerplate, paragraphs) if cleaned]
+    kept: list[str] = [unwrap_paragraph(cleaned) for cleaned in map(drop_boilerplate, paragraphs) if cleaned]
     return CleanedText(text=normalize_text(join_paragraphs(kept)), credit_note=credit_note)
 
 

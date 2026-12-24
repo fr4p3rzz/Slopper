@@ -5,7 +5,7 @@ from slopper.data.wikisource_constants import SOURCE_NAME
 from slopper.paths import CLEAN_DIR
 
 PROCESSOR_NAME: Final[str] = "wikisource_clean"
-PROCESSOR_VERSION: Final[str] = "2"
+PROCESSOR_VERSION: Final[str] = "3"
 CLEAN_WIKISOURCE_DIR: Final[Path] = CLEAN_DIR / "text" / SOURCE_NAME
 CLEAN_FILE_TEMPLATE: Final[str] = "{stem}.txt"
 PROGRESS_EVERY_FILES: Final[int] = 10_000
@@ -62,6 +62,23 @@ TEMPLATE_DISPLAY_PARAMS: Final[dict[str, tuple[str, ...]]] = {
     "W": SECOND_OR_FIRST,
 }
 
+BLOCK_TEMPLATES: Final[frozenset[str]] = frozenset(
+    {
+        "Centrato",
+        "Center",
+        "Blocco centrato",
+        "Blocco a destra",
+        "A destra",
+        "Ct",
+        "Smaller block",
+        "Indent",
+        "Ms",
+        "Vc",
+        "Verso centrato",
+        "No rientro",
+    }
+)
+
 DROPPED_TAGS: Final[frozenset[str]] = frozenset(
     {"ref", "references", "math", "score", "section", "noinclude", "includeonly", "templatestyles", "gallery", "timeline"}
 )
@@ -75,15 +92,25 @@ DROPPED_LINK_NAMESPACES: Final[frozenset[str]] = frozenset(
 LINK_NAMESPACE_SEPARATOR: Final[str] = ":"
 CELL_SEPARATOR: Final[str] = " "
 LINE_BREAK: Final[str] = "\n"
+HARD_BREAK: Final[str] = "\u2028"
+POEM_TAG: Final[str] = "poem"
+SOURCE_PARAGRAPH_BREAK_PATTERN: Final[str] = r"\n[ \t]*\n\s*"
+PARAGRAPH_BREAK: Final[str] = "\n\n"
 NO_BREAK_SPACE: Final[str] = "\u00a0"
 SPACE: Final[str] = " "
 MAGIC_WORD_PATTERN: Final[str] = r"__[A-Z]+__"
 INLINE_SPACE_RUN_PATTERN: Final[str] = r"[ \t]{2,}"
-FORMATTING_TAG_PATTERN: Final[str] = r"(?i)</?(?:div|span|center|font|p|big|blockquote|u|s)\b[^>]*>"
+BLOCK_TAG_PATTERN: Final[str] = r"(?i)</?(?:div|center|p|blockquote)\b[^>]*>"
+INLINE_TAG_PATTERN: Final[str] = r"(?i)</?(?:span|font|big|u|s)\b[^>]*>"
 LEFTOVER_TAG_PATTERN: Final[str] = r"</?[A-Za-z][^>]*>"
 LINE_INDENT_MARKER_PATTERN: Final[str] = r"^[:;*#]+[ \t]*"
 WIKI_QUOTE_PATTERN: Final[str] = r"'{2,}"
 PARSER_FUNCTION_PREFIX: Final[str] = "#"
+TEMPLATE_OPEN: Final[str] = "{{"
+MAX_RENDER_PASSES: Final[int] = 3
+LINK_PARAM_SEPARATOR: Final[str] = "|"
+MAX_INITIAL_LETTERS: Final[int] = 1
+DETACHED_INITIAL_PATTERN: Final[str] = r"(?m)^([^\W\d_])\n(?=[^\W\d_])"
 
 REASON_TOO_SHORT: Final[str] = "too_short_after_cleaning"
 REASON_DUPLICATE_CONTENT: Final[str] = "duplicate_content"
