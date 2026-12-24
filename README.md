@@ -49,8 +49,9 @@ If you use Slopper with a source, please consider supporting it.
 | Source | Used for | Support |
 |---|---|---|
 | [Project Gutenberg](https://www.gutenberg.org/) | Public domain texts | [Donate](https://www.gutenberg.org/donate/) |
+| [Wikisource (Italian)](https://it.wikisource.org/) | Public domain texts, transcriptions under CC BY-SA 4.0 | [Donate to Wikimedia](https://donate.wikimedia.org/) |
 
-More sources (for Italian texts and for images) will be added together with their own policy checks.
+More sources (for images, among others) will be added together with their own policy checks. A source whose terms reserve its content against AI training is not used, even when the underlying works are in the public domain.
 
 ---
 
@@ -132,6 +133,13 @@ export SLOPPER_DATA_DIR=/path/to/your/slopper-data
 ```
 
 The manifest stores paths relative to this directory, so you can move it without breaking the manifest.
+
+### Identify yourself to sources
+Some sources (Wikimedia, for example) require automated clients to send a User-Agent with a way to contact the operator. Set your own contact, such as an email address or a URL, before downloading:
+
+```bash
+export SLOPPER_CONTACT="https://example.org/your-contact-page"
+```
 
 ### Building a text corpus from Project Gutenberg
 1. **Download the official weekly archive** of plain-text books (about 11 GB). This is one of the bulk methods Project Gutenberg offers in its [robot access policy](https://www.gutenberg.org/policy/robot_access.html):
