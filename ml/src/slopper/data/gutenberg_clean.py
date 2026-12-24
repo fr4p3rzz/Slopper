@@ -7,6 +7,7 @@ from typing import Any
 
 import polars as pl
 
+from slopper.data.body_scrub import scrub_paragraphs
 from slopper.data.constants import NEWLINE, TEXT_ENCODING
 from slopper.data.curation import load_exclusions
 from slopper.data.gutenberg_clean_constants import (
@@ -135,12 +136,13 @@ def drop_boilerplate(paragraph: str) -> str | None:
     return NEWLINE.join(lines)
 
 
-def clean_body(body: str) -> CleanedText:
+def clean_body(body: str, scrub_stats: Counter[str]) -> CleanedText:
     normalized: str = normalize_text(cut_end_of_ebook_line(body))
     paragraphs: list[str]
     credit_note: str | None
     paragraphs, credit_note = extract_credits(split_paragraphs(normalized))
-    kept: list[str] = [unwrap_paragraph(cleaned) for cleaned in map(drop_boilerplate, paragraphs) if cleaned]
+    unscrubbed: list[str] = [cleaned for cleaned in map(drop_boilerplate, paragraphs) if cleaned]
+    kept: list[str] = [unwrap_paragraph(paragraph) for paragraph in scrub_paragraphs(unscrubbed, True, scrub_stats)]
     return CleanedText(text=normalize_text(join_paragraphs(kept)), credit_note=credit_note)
 
 
@@ -157,6 +159,7 @@ def process_book(
     manual_exclusions: dict[int, str],
     included_ids: set[int],
     stats: Counter[str],
+    scrub_stats: Counter[str],
 ) -> None:
     sha256: str
     local_path: str
@@ -188,7 +191,7 @@ def process_book(
     if replacement is not None and replacement != book_id and replacement in included_ids:
         exclude(connection, sha256, destination, with_detail(REASON_SUPERSEDED_EDITION, str(replacement)), stats)
         return
-    cleaned: CleanedText = clean_body(body)
+    cleaned: CleanedText = clean_body(body, scrub_stats)
     if len(cleaned.text) < MIN_CLEAN_CHARACTERS:
         exclude(connection, sha256, destination, REASON_TOO_SHORT, stats)
         return
@@ -225,14 +228,16 @@ def run() -> None:
     manual_exclusions: dict[int, str] = load_exclusions(EXCLUSIONS_PATH)
     print(f"sources: {len(rows)} | already cleaned: {len(done)} | to process: {len(pending)}", flush=True)
     stats: Counter[str] = Counter()
+    scrub_stats: Counter[str] = Counter()
     index: int
     row: tuple[str, str, str]
     for index, row in enumerate(pending, start=1):
-        process_book(connection, row, catalog, manual_exclusions, included_ids, stats)
+        process_book(connection, row, catalog, manual_exclusions, included_ids, stats, scrub_stats)
         if index % PROGRESS_EVERY_FILES == 0:
             print(f"processed: {index} | {dict(stats)}", flush=True)
     connection.close()
     print(f"done: {dict(stats)}")
+    print(f"scrubbed: {dict(scrub_stats.most_common())}")
 
 
 def main() -> None:

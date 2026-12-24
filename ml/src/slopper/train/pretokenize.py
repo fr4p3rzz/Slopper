@@ -3,6 +3,7 @@ import json
 import os
 import sqlite3
 import time
+from collections import Counter
 from multiprocessing import Pool
 from pathlib import Path
 from typing import BinaryIO
@@ -10,7 +11,9 @@ from typing import BinaryIO
 import numpy as np
 
 from slopper.data.constants import TEXT_ENCODING
+from slopper.data.constants import PARAGRAPH_SEPARATOR
 from slopper.data.manifest import compute_manifest_hash, open_manifest, utc_now_iso
+from slopper.data.text_form import FormSegment, segment_forms
 from slopper.paths import ARTIFACTS_DIR, SHARDS_DIR
 from slopper.tokenizer.codec import SlopperTokenizer
 from slopper.tokenizer.constants import EOS_ID, SAMPLE_LANGUAGES, SELECTED_MODEL_PATH
@@ -54,14 +57,25 @@ def start_worker() -> None:
     worker_tokenizer = SlopperTokenizer(SELECTED_MODEL_PATH)
 
 
-def encode_document(row: tuple[str, str, str]) -> tuple[str, str, bytes]:
+def encode_document(row: tuple[str, str, str]) -> tuple[str, str, bytes, dict[str, int]]:
     sha256: str
     local_path: str
     lang: str
     sha256, local_path, lang = row
     text: str = (ARTIFACTS_DIR / local_path).read_text(encoding=TEXT_ENCODING)
-    tokens: list[int] = worker_tokenizer.encode(text, lang) + [EOS_ID]
-    return lang, split_of(sha256), np.asarray(tokens, dtype=np.uint16).tobytes()
+    segments: list[FormSegment] = segment_forms(text)
+    tokens: list[int] = []
+    form_tokens: Counter[str] = Counter()
+    last: int = len(segments) - 1
+    index: int
+    segment: FormSegment
+    for index, segment in enumerate(segments):
+        body: str = segment.text + PARAGRAPH_SEPARATOR if index < last else segment.text
+        encoded: list[int] = worker_tokenizer.encode(body, lang, segment.form)
+        form_tokens[segment.form] += len(encoded)
+        tokens.extend(encoded)
+    tokens.append(EOS_ID)
+    return lang, split_of(sha256), np.asarray(tokens, dtype=np.uint16).tobytes(), dict(form_tokens)
 
 
 def tokenizer_hash() -> str:
@@ -82,6 +96,7 @@ def run() -> None:
     }
     tokens: dict[tuple[str, str], int] = {key: 0 for key in keys}
     documents: dict[tuple[str, str], int] = {key: 0 for key in keys}
+    forms: dict[str, Counter[str]] = {lang: Counter() for lang in SAMPLE_LANGUAGES}
     started: float = time.perf_counter()
     print(f"documents: {len(rows)} | workers: {PRETOKENIZE_WORKERS}", flush=True)
     with Pool(PRETOKENIZE_WORKERS, initializer=start_worker) as pool:
@@ -89,12 +104,14 @@ def run() -> None:
         lang: str
         split: str
         payload: bytes
-        for index, (lang, split, payload) in enumerate(
+        form_tokens: dict[str, int]
+        for index, (lang, split, payload, form_tokens) in enumerate(
             pool.imap(encode_document, rows, chunksize=PRETOKENIZE_CHUNKSIZE), start=1
         ):
             handles[(lang, split)].write(payload)
             tokens[(lang, split)] += len(payload) // np.dtype(np.uint16).itemsize
             documents[(lang, split)] += 1
+            forms[lang].update(form_tokens)
             if index % PRETOKENIZE_PROGRESS_EVERY == 0:
                 print(f"documents: {index}/{len(rows)} | tokens: {sum(tokens.values()):,} | {time.perf_counter() - started:.0f} s", flush=True)
     handle: BinaryIO
@@ -111,9 +128,11 @@ def run() -> None:
             SHARD_FILE_TEMPLATE.format(lang=key[0], split=key[1]): {"documents": documents[key], "tokens": tokens[key]}
             for key in keys
         },
+        "form_tokens": {lang: dict(counts) for lang, counts in forms.items()},
     }
     (TEXT_SHARDS_DIR / SHARD_INFO_FILE).write_text(json.dumps(info, indent=2))
     print(json.dumps(info["shards"], indent=2))
+    print(json.dumps(info["form_tokens"], indent=2))
     print(f"total tokens: {sum(tokens.values()):,} | {time.perf_counter() - started:.0f} s")
 
 

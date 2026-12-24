@@ -2,6 +2,7 @@ from typing import Final
 
 DEFAULT_MODEL: Final[str] = "opium"
 DEFAULT_LANGUAGE: Final[str] = "it"
+DEFAULT_FORM: Final[str] = "verse"
 
 DEFAULT_TEMPERATURE: Final[float] = 0.8
 MIN_TEMPERATURE: Final[float] = 0.0
@@ -29,6 +30,7 @@ COMMAND_HELP: Final[str] = "help"
 COMMAND_QUIT: Final[str] = "quit"
 COMMAND_MODEL: Final[str] = "model"
 COMMAND_LANGUAGE: Final[str] = "lang"
+COMMAND_FORM: Final[str] = "form"
 COMMAND_TEMPERATURE: Final[str] = "temp"
 COMMAND_TOP_K: Final[str] = "topk"
 COMMAND_TOP_P: Final[str] = "topp"
@@ -77,6 +79,12 @@ HELP_ENTRIES: Final[dict[str, tuple[str, str, str]]] = {
         "language of the next texts",
         "Every text starts with a hidden language tag. It tells the poet which half of its reading to draw "
         "from; a prompt in the other language still works, but the poet tends to drift back.",
+    ),
+    COMMAND_FORM: (
+        "/form prose|drama|verse",
+        "shape of the next texts",
+        "After the language tag comes a hidden form tag. Prose writes paragraphs, drama writes lines "
+        "spoken by named characters, verse writes short lines that break like poems.",
     ),
     COMMAND_TEMPERATURE: (
         "/temp 0.8",

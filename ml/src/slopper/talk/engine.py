@@ -101,9 +101,11 @@ def next_tokens(logits: torch.Tensor, settings: Settings, generator: torch.Gener
 
 
 @torch.no_grad()
-def write(poet: LoadedPoet, tokenizer: SlopperTokenizer, prompt: str, lang: str, settings: Settings, seed: int) -> list[str]:
+def write(
+    poet: LoadedPoet, tokenizer: SlopperTokenizer, prompt: str, lang: str, form: str, settings: Settings, seed: int
+) -> list[str]:
     generator: torch.Generator = torch.Generator(device=poet.device).manual_seed(seed)
-    context: list[int] = tokenizer.encode(prompt, lang)
+    context: list[int] = tokenizer.encode(prompt, lang, form)
     sequence: torch.Tensor = torch.tensor([context] * settings.variants, device=poet.device)
     finished: torch.Tensor = torch.zeros(settings.variants, 1, dtype=torch.bool, device=poet.device)
     window: int = poet.model.config.max_seq_len

@@ -24,7 +24,16 @@ from slopper.export.gguf_constants import (
 )
 from slopper.models.poet_constants import PoetConfig
 from slopper.paths import CHECKPOINTS_DIR, GGUF_DIR
-from slopper.tokenizer.constants import BOS_ID, EOS_ID, NEWLINE_SYMBOL, PAD_ID, SELECTED_MODEL_PATH, UNK_ID
+from slopper.tokenizer.constants import (
+    BOS_ID,
+    EOS_ID,
+    FORM_TAG_SYMBOLS,
+    FORM_TAG_TEMPLATE,
+    NEWLINE_SYMBOL,
+    PAD_ID,
+    SELECTED_MODEL_PATH,
+    UNK_ID,
+)
 from slopper.train.pretrain_constants import CHECKPOINT_LATEST
 
 DEVICE_CPU: str = "cpu"
@@ -53,12 +62,19 @@ def token_type(processor: sentencepiece.SentencePieceProcessor, token_id: int) -
     return gguf.TokenType.NORMAL
 
 
+def gguf_piece_text(piece: str, display_names: dict[str, str]) -> str:
+    if piece == NEWLINE_SYMBOL:
+        return NEWLINE_TOKEN_TEXT
+    return display_names.get(piece, piece)
+
+
 def write_vocabulary(writer: gguf.GGUFWriter, model_path: Path) -> None:
     processor: sentencepiece.SentencePieceProcessor = sentencepiece.SentencePieceProcessor(model_file=str(model_path))
     ids: range = range(processor.get_piece_size())
     pieces: list[str] = [processor.id_to_piece(token_id) for token_id in ids]
     writer.add_tokenizer_model(GGUF_TOKENIZER_MODEL)
-    writer.add_token_list([NEWLINE_TOKEN_TEXT if piece == NEWLINE_SYMBOL else piece for piece in pieces])
+    display_names: dict[str, str] = {symbol: FORM_TAG_TEMPLATE.format(form=form) for form, symbol in FORM_TAG_SYMBOLS.items()}
+    writer.add_token_list([gguf_piece_text(piece, display_names) for piece in pieces])
     writer.add_token_scores([processor.get_score(token_id) for token_id in ids])
     writer.add_token_types([token_type(processor, token_id) for token_id in ids])
     writer.add_bos_token_id(BOS_ID)

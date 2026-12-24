@@ -5,7 +5,7 @@ from slopper.data.wikisource_constants import SOURCE_NAME
 from slopper.paths import CLEAN_DIR
 
 PROCESSOR_NAME: Final[str] = "wikisource_clean"
-PROCESSOR_VERSION: Final[str] = "3"
+PROCESSOR_VERSION: Final[str] = "4"
 CLEAN_WIKISOURCE_DIR: Final[Path] = CLEAN_DIR / "text" / SOURCE_NAME
 CLEAN_FILE_TEMPLATE: Final[str] = "{stem}.txt"
 PROGRESS_EVERY_FILES: Final[int] = 10_000

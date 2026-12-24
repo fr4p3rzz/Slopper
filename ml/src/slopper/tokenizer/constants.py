@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Final
 
+from slopper.data.text_form_constants import FORM_DRAMA, FORM_PROSE, FORM_VERSE
 from slopper.paths import TOKENIZER_DIR
 
 SAMPLE_DIR: Final[Path] = TOKENIZER_DIR / "sample"
@@ -27,6 +28,12 @@ NEWLINE_SYMBOL: Final[str] = "<nl>"
 LANGUAGE_TAG_TEMPLATE: Final[str] = "<{lang}>"
 RESERVED_SYMBOL_TEMPLATE: Final[str] = "<reserved_{index:02d}>"
 RESERVED_SYMBOL_COUNT: Final[int] = 16
+FORM_TAG_SYMBOLS: Final[dict[str, str]] = {
+    FORM_PROSE: RESERVED_SYMBOL_TEMPLATE.format(index=0),
+    FORM_DRAMA: RESERVED_SYMBOL_TEMPLATE.format(index=1),
+    FORM_VERSE: RESERVED_SYMBOL_TEMPLATE.format(index=2),
+}
+FORM_TAG_TEMPLATE: Final[str] = "<{form}>"
 
 CANDIDATE_VOCAB_SIZES: Final[tuple[int, ...]] = (16_000, 24_000, 28_000, 32_000)
 SELECTED_VOCAB_SIZE: Final[int] = 28_000

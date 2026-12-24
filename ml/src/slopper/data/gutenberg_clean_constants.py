@@ -5,7 +5,7 @@ from slopper.data.gutenberg_constants import SOURCE_NAME
 from slopper.paths import CLEAN_DIR, CURATION_DIR
 
 PROCESSOR_NAME: Final[str] = "gutenberg_clean"
-PROCESSOR_VERSION: Final[str] = "2"
+PROCESSOR_VERSION: Final[str] = "3"
 
 CLEAN_GUTENBERG_DIR: Final[Path] = CLEAN_DIR / "text" / SOURCE_NAME
 EXCLUSIONS_PATH: Final[Path] = CURATION_DIR / f"{SOURCE_NAME}_exclusions.toml"

@@ -17,6 +17,7 @@ from slopper.talk.engine import LoadedPoet, Settings, latest_checkpoint_of, load
 from slopper.talk.talk_constants import (
     COMMAND_HELP,
     COMMAND_PREFIX,
+    DEFAULT_FORM,
     DEFAULT_LANGUAGE,
     DEFAULT_MODEL,
     FAVORITES_FILE_NAME,
@@ -50,6 +51,7 @@ from slopper.talk.talk_constants import (
     TITLE_WELCOME,
 )
 from slopper.tokenizer.codec import SlopperTokenizer
+from slopper.data.text_form_constants import FORMS
 from slopper.tokenizer.constants import SAMPLE_LANGUAGES, SELECTED_MODEL_PATH
 
 FAVORITES_PATH: Path = FAVORITES_DIR / FAVORITES_FILE_NAME
@@ -60,6 +62,7 @@ class Session:
     poet: LoadedPoet
     tokenizer: SlopperTokenizer
     lang: str = DEFAULT_LANGUAGE
+    form: str = DEFAULT_FORM
     settings: Settings = field(default_factory=Settings)
     last_prompt: str | None = None
     last_seed: int = 0
@@ -89,6 +92,7 @@ def describe(session: Session) -> str:
         f"poet      {session.poet.name} · {session.poet.model.parameter_count() / 1e6:.1f}M parameters · "
         f"{session.poet.run} · step {session.poet.step} · {session.poet.device}\n"
         f"lang      {session.lang}\n"
+        f"form      {session.form}\n"
         f"temp      {settings.temperature}\n"
         f"topk      {settings.top_k}\n"
         f"topp      {settings.top_p}\n"
@@ -102,7 +106,7 @@ def describe(session: Session) -> str:
 def generate(console: Console, session: Session, prompt: str) -> None:
     seed: int = session.settings.seed if session.settings.seed is not None else random.randint(0, MAX_SEED)
     with console.status("dreaming…"):
-        variants: list[str] = write(session.poet, session.tokenizer, prompt, session.lang, session.settings, seed)
+        variants: list[str] = write(session.poet, session.tokenizer, prompt, session.lang, session.form, session.settings, seed)
     session.last_prompt = prompt
     session.last_seed = seed
     session.last_variants = variants
@@ -125,6 +129,7 @@ def save_favorite(console: Console, session: Session, argument: str) -> None:
         "run": session.poet.run,
         "step": session.poet.step,
         "lang": session.lang,
+        "form": session.form,
         "prompt": session.last_prompt,
         "text": session.last_variants[index - 1],
         "seed": session.last_seed,
@@ -183,6 +188,10 @@ def run_command(console: Console, session: Session, line: str) -> bool:
             if argument not in SAMPLE_LANGUAGES:
                 raise ValueError(f"language must be one of {', '.join(SAMPLE_LANGUAGES)}")
             session.lang = argument
+        case commands.COMMAND_FORM:
+            if argument not in FORMS:
+                raise ValueError(f"form must be one of {', '.join(FORMS)}")
+            session.form = argument
         case commands.COMMAND_TEMPERATURE:
             settings.temperature = bounded_number(argument, float, MIN_TEMPERATURE, MAX_TEMPERATURE)
         case commands.COMMAND_TOP_K:

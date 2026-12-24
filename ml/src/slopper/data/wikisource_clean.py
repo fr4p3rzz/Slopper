@@ -18,6 +18,7 @@ from mwparserfromhell.nodes import (
 )
 from mwparserfromhell.wikicode import Wikicode
 
+from slopper.data.body_scrub import scrub_text
 from slopper.data.constants import TEXT_ENCODING
 from slopper.data.manifest import (
     DerivedRecord,
@@ -219,6 +220,7 @@ def process_text(
     row: tuple[str, str, str],
     stats: Counter[str],
     dropped: Counter[str],
+    scrub_stats: Counter[str],
 ) -> None:
     sha256: str
     local_path: str
@@ -226,7 +228,7 @@ def process_text(
     sha256, local_path, source_url = row
     destination: Path = CLEAN_WIKISOURCE_DIR / CLEAN_FILE_TEMPLATE.format(stem=Path(local_path).stem)
     wikitext: str = (ARTIFACTS_DIR / local_path).read_text(encoding=TEXT_ENCODING)
-    plain: str = wikitext_to_plain(wikitext, dropped)
+    plain: str = normalize_text(scrub_text(wikitext_to_plain(wikitext, dropped), False, scrub_stats))
     if len(plain) < MIN_CLEAN_CHARACTERS:
         exclude(connection, sha256, destination, REASON_TOO_SHORT, stats)
         return
@@ -262,15 +264,17 @@ def run() -> None:
     print(f"sources: {len(rows)} | already cleaned: {len(done)} | to process: {len(pending)}", flush=True)
     stats: Counter[str] = Counter()
     dropped: Counter[str] = Counter()
+    scrub_stats: Counter[str] = Counter()
     index: int
     row: tuple[str, str, str]
     for index, row in enumerate(pending, start=1):
-        process_text(connection, row, stats, dropped)
+        process_text(connection, row, stats, dropped, scrub_stats)
         if index % PROGRESS_EVERY_FILES == 0:
             print(f"processed: {index} | {dict(stats)}", flush=True)
     connection.close()
     print(f"done: {dict(stats)}")
     print(f"templates dropped (top 30): {dropped.most_common(30)}")
+    print(f"scrubbed: {dict(scrub_stats.most_common())}")
 
 
 def main() -> None:
