@@ -68,7 +68,7 @@ sources ──▶ manifest (SQLite) ──▶ cleaning & screening ──▶ cor
                    (sentencepiece)              256 px → 32×32 tokens
                          │                                  │
                          ▼                                  ▼
-               "Poet": Llama-style GPT  ──weights──▶  "Painter": unified transformer
+               "Poet": small GPT        ──weights──▶  "Painter": unified transformer
                text generation, GGUF             [tag][text][image tokens]
                          │                                  │
                          └──────────────┬───────────────────┘
@@ -79,7 +79,7 @@ sources ──▶ manifest (SQLite) ──▶ cleaning & screening ──▶ cor
 ```
 
 - **Tokenizer:** a bilingual (Italian and English) BPE vocabulary trained with `sentencepiece`, with language tags.
-- **Poet:** a small GPT with a Llama-style architecture (RMSNorm, RoPE, SwiGLU), from a few million to about a hundred million parameters. It is exportable to GGUF.
+- **Poet:** a small decoder-only transformer (RMSNorm, RoPE, SwiGLU), from a few million to about a hundred million parameters, written from scratch. Its layout is compatible with llama.cpp, so it can be exported to GGUF.
 - **Image codec:** a VQ-VAE trained with an L1 loss and its own discriminator (no perceptual losses from pretrained networks). It turns 256 px images into 32×32 discrete tokens.
 - **Painter:** a transformer that reads tags, text and image tokens in one sequence. It can start from the Poet's weights, which are self-trained as well.
 - **The slop knob:** classifier-free guidance scale. Small models plus guidance give the characteristic dreamlike, almost-right look. The guidance scale is exposed as a control.
@@ -109,7 +109,7 @@ The `game/` folder is reserved for such experiments.
 | 0 | Environment and offline training test | Done |
 | 1 | Text pipeline: sources, license filtering, screening, cleaning, manifest | Done |
 | 2 | Bilingual tokenizer | Done |
-| 3 | Poet (small GPT), GGUF export | Planned |
+| 3 | Poet (small GPT), GGUF export | In progress |
 | 4 | Image pipeline | Planned |
 | 5–7 | Image codec, pre-tokenization, Painter | Planned |
 | 8–9 | Optional judge and upscaler, both self-trained | Planned |

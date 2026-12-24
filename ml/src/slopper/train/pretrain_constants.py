@@ -1,0 +1,53 @@
+from dataclasses import dataclass
+from typing import Final
+
+
+@dataclass(frozen=True, slots=True)
+class TrainConfig:
+    model: str
+    batch_rows: int
+    accumulation: int
+    steps: int
+    peak_learning_rate: float
+    final_learning_rate: float
+    warmup_steps: int
+    weight_decay: float
+    validate_every: int
+    validation_batches: int
+    probe_every: int
+    checkpoint_every: int
+    seed: int
+
+
+POET_5M_TRAINING: Final[TrainConfig] = TrainConfig(
+    model="poet-5m",
+    batch_rows=32,
+    accumulation=1,
+    steps=12_000,
+    peak_learning_rate=2e-3,
+    final_learning_rate=2e-4,
+    warmup_steps=300,
+    weight_decay=0.1,
+    validate_every=250,
+    validation_batches=20,
+    probe_every=250,
+    checkpoint_every=2_000,
+    seed=1234,
+)
+TRAINING_PRESETS: Final[dict[str, TrainConfig]] = {POET_5M_TRAINING.model: POET_5M_TRAINING}
+
+PURPOSE: Final[str] = "pretrain"
+LANGUAGE_WEIGHTS: Final[dict[str, float]] = {"it": 0.5, "en": 0.5}
+PROBE_PROMPTS: Final[tuple[tuple[str, str], ...]] = (
+    ("it", "Nel crepuscolo dell'anima"),
+    ("en", "In the twilight of the soul"),
+    ("it", "C'era una volta"),
+    ("en", "The moon was"),
+)
+GUESS_PROMPT: Final[tuple[str, str]] = ("it", "La luna")
+SAMPLE_TOKENS: Final[int] = 32
+SAMPLE_TEMPERATURE: Final[float] = 0.8
+VALIDATION_SEED: Final[int] = 42
+CHECKPOINT_LATEST: Final[str] = "latest.pt"
+CHECKPOINT_STEP_TEMPLATE: Final[str] = "step_{step:06d}.pt"
+NO_DECAY_MAX_DIMENSIONS: Final[int] = 1
