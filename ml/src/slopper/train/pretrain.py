@@ -21,10 +21,8 @@ from slopper.train.events import EventLog
 from slopper.train.pretrain_constants import (
     CHECKPOINT_LATEST,
     CHECKPOINT_STEP_TEMPLATE,
-    GUESS_PROMPT,
     LANGUAGE_WEIGHTS,
     NO_DECAY_MAX_DIMENSIONS,
-    PROBE_PROMPTS,
     PURPOSE,
     SAMPLE_TEMPERATURE,
     SAMPLE_TOKENS,
@@ -32,6 +30,7 @@ from slopper.train.pretrain_constants import (
     VALIDATION_SEED,
     TrainConfig,
 )
+from slopper.train.probe_prompts import ProbePrompts, load_probe_prompts
 from slopper.train.probes import guess_event, sample_event, snapshot, weights_event
 from slopper.train.train_constants import (
     ADAM_BETAS,
@@ -127,13 +126,15 @@ def validate(model: Poet, sampler: ShardSampler, config: TrainConfig) -> dict[st
     return losses
 
 
-def emit_probes(log: EventLog, model: Poet, tokenizer: SlopperTokenizer, step: int, seed: int) -> None:
+def emit_probes(
+    log: EventLog, model: Poet, tokenizer: SlopperTokenizer, probes: ProbePrompts, step: int, seed: int
+) -> None:
     lang: str
     text: str
-    for lang, text in PROBE_PROMPTS:
+    for lang, text in probes.prompts:
         prompt: list[int] = tokenizer.encode(text, lang)
         log.emit(EVENT_SAMPLE, step=step, **sample_event(model, tokenizer, prompt, SAMPLE_TOKENS, SAMPLE_TEMPERATURE, seed))
-    context: list[int] = tokenizer.encode(GUESS_PROMPT[1], GUESS_PROMPT[0])
+    context: list[int] = tokenizer.encode(probes.guess[1], probes.guess[0])
     log.emit(EVENT_GUESS, step=step, **guess_event(model, tokenizer, context, GUESS_TOP_K))
 
 
@@ -167,6 +168,7 @@ def train(
     validation_sampler: ShardSampler = ShardSampler(SPLIT_VALIDATION, model.config.max_seq_len)
     generator: np.random.Generator = np.random.default_rng(config.seed + first_step)
     tokens_per_step: int = config.batch_rows * config.accumulation * model.config.max_seq_len
+    probes: ProbePrompts = load_probe_prompts()
     loss_value: float = float("inf")
     step: int
     for step in range(first_step + 1, config.steps + 1):
@@ -203,7 +205,7 @@ def train(
         )
         if probing:
             log.emit(EVENT_WEIGHTS, step=step, **weights_event(model, before, gradient_norm))
-            emit_probes(log, model, tokenizer, step, config.seed)
+            emit_probes(log, model, tokenizer, probes, step, config.seed)
         if step % config.validate_every == 0 or step == config.steps:
             log.emit(EVENT_VALIDATION, step=step, losses=validate(model, validation_sampler, config))
         if step % config.checkpoint_every == 0 or step == config.steps:

@@ -38,13 +38,16 @@ TRAINING_PRESETS: Final[dict[str, TrainConfig]] = {POET_5M_TRAINING.model: POET_
 
 PURPOSE: Final[str] = "pretrain"
 LANGUAGE_WEIGHTS: Final[dict[str, float]] = {"it": 0.5, "en": 0.5}
-PROBE_PROMPTS: Final[tuple[tuple[str, str], ...]] = (
-    ("it", "Nel crepuscolo dell'anima"),
-    ("en", "In the twilight of the soul"),
+DEFAULT_PROBE_PROMPTS: Final[tuple[tuple[str, str], ...]] = (
     ("it", "C'era una volta"),
-    ("en", "The moon was"),
+    ("en", "Once upon a time"),
 )
-GUESS_PROMPT: Final[tuple[str, str]] = ("it", "La luna")
+DEFAULT_GUESS_PROMPT: Final[tuple[str, str]] = ("en", "The")
+PROBES_FILE_NAME: Final[str] = "probes.toml"
+PROBES_KEY_PROMPTS: Final[str] = "prompts"
+PROBES_KEY_GUESS: Final[str] = "guess"
+PROBES_KEY_LANG: Final[str] = "lang"
+PROBES_KEY_TEXT: Final[str] = "text"
 SAMPLE_TOKENS: Final[int] = 32
 SAMPLE_TEMPERATURE: Final[float] = 0.8
 VALIDATION_SEED: Final[int] = 42
