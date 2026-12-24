@@ -12,6 +12,7 @@ dependencies = [
     "einops>=0.8.2",
     "httpx>=0.29.0",
     "matplotlib>=3.11.2",
+    "mwparserfromhell>=0.7.3",
     "numpy>=2.5.5",
     "pillow>=13.0.0",
     "polars>=2.2.0",

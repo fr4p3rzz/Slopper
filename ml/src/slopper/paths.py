@@ -3,6 +3,8 @@ from pathlib import Path
 from typing import Final
 
 DATA_DIR_ENV_VAR: Final[str] = "SLOPPER_DATA_DIR"
+CONTACT_ENV_VAR: Final[str] = "SLOPPER_CONTACT"
+DEFAULT_CONTACT: Final[str] = "https://github.com/fr4p3rzz/Slopper"
 
 REPO_ROOT: Final[Path] = Path(__file__).resolve().parents[3]
 DEFAULT_ARTIFACTS_DIR: Final[Path] = REPO_ROOT / "artifacts"
@@ -15,6 +17,14 @@ def resolve_artifacts_dir() -> Path:
     return Path(configured).expanduser().resolve()
 
 
+def resolve_contact() -> str:
+    configured: str | None = os.environ.get(CONTACT_ENV_VAR)
+    if not configured:
+        return DEFAULT_CONTACT
+    return configured
+
+
+CONTACT: Final[str] = resolve_contact()
 ARTIFACTS_DIR: Final[Path] = resolve_artifacts_dir()
 RAW_DIR: Final[Path] = ARTIFACTS_DIR / "raw"
 CLEAN_DIR: Final[Path] = ARTIFACTS_DIR / "clean"

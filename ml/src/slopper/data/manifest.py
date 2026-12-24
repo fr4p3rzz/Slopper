@@ -100,6 +100,7 @@ INSERT_DERIVED_SQL: str = (
 )
 EXCLUDE_SQL: str = "UPDATE files SET excluded_reason = ? WHERE sha256 = ?"
 DELETE_DERIVED_OF_PARENT_SQL: str = "DELETE FROM derived_files WHERE parent_sha256 = ?"
+CLEAR_EXCLUSION_SQL: str = "UPDATE files SET excluded_reason = NULL WHERE sha256 = ?"
 DERIVED_PARENT_SQL: str = (
     "SELECT files.source_url FROM derived_files JOIN files ON files.sha256 = derived_files.parent_sha256 "
     "WHERE derived_files.sha256 = ?"
@@ -172,6 +173,11 @@ def mark_excluded(connection: sqlite3.Connection, sha256: str, reason: str) -> N
     with connection:
         connection.execute(EXCLUDE_SQL, (reason, sha256))
         connection.execute(DELETE_DERIVED_OF_PARENT_SQL, (sha256,))
+
+
+def clear_exclusion(connection: sqlite3.Connection, sha256: str) -> None:
+    with connection:
+        connection.execute(CLEAR_EXCLUSION_SQL, (sha256,))
 
 
 def compute_manifest_hash(connection: sqlite3.Connection) -> str:

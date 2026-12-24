@@ -51,6 +51,7 @@ If you use Slopper with a source, please consider supporting it.
 |---|---|---|
 | [Project Gutenberg](https://www.gutenberg.org/) | Public domain texts | [Donate](https://www.gutenberg.org/donate/) |
 | [Wikisource (Italian)](https://it.wikisource.org/) | Public domain texts, transcriptions under CC BY-SA 4.0 | [Donate to Wikimedia](https://donate.wikimedia.org/) |
+| [Wikidata](https://www.wikidata.org/) | Death years of authors, translators and editors, to verify the public domain term (CC0) | [Donate to Wikimedia](https://donate.wikimedia.org/) |
 
 More sources (for images, among others) will be added together with their own policy checks. A source whose terms reserve its content against AI training is not used, even when the underlying works are in the public domain.
 
@@ -169,6 +170,23 @@ export SLOPPER_CONTACT="https://example.org/your-contact-page"
    ```
    - Books missing from the weekly archive are fetched from an official rsync mirror in a single connection.
    - Each run resumes where it stopped and never duplicates rows.
+
+### Building a text corpus from Italian Wikisource
+Texts come from the official [Wikimedia dump](https://dumps.wikimedia.org/) of Italian Wikisource; author dates come from Wikidata. Set `SLOPPER_CONTACT` first (see above).
+
+```bash
+uv run python -m slopper.data.wikisource_download  # download the latest dump (one connection, SHA-1 verified)
+uv run python -m slopper.data.wikisource_index     # index the dump into a local SQLite database
+uv run python -m slopper.data.wikisource_authors   # ask Wikidata for author dates (a few batched queries, cached)
+uv run python -m slopper.data.wikisource_extract   # rebuild each text from its scanned pages and check its rights
+uv run python -m slopper.data.wikisource_clean     # convert wiki markup to plain text
+```
+
+- **Proofreading:** only texts proofread to at least 75% are kept.
+- **Public domain term:** every person credited on a text (author, translator, editor) must have died at least 70 years ago. A person without a known death date is accepted only if born or active so long ago that this is certain.
+- **Anonymous works:** they count from the year of publication.
+- **Modern editions:** texts scanned from editions published within the protection term are excluded.
+- **Attribution:** each cleaned text keeps its Wikisource title, link, license and a note of the changes made, as CC BY-SA requires.
 
 ### Privacy defaults
 ```bash
