@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# Secrets
+.env
+.env.*
+
+# Data, datasets and training outputs: generated locally, never versioned
+artifacts/
+*.db
+*.sqlite
+*.pt
+*.ckpt
+*.safetensors
+*.gguf
+runs/
+
+# Unity
+game/[Ll]ibrary/
+game/[Tt]emp/
+game/[Oo]bj/
+game/[Bb]uild/
+game/[Bb]uilds/
+game/[Ll]ogs/
+game/[Uu]ser[Ss]ettings/
+game/[Mm]emoryCaptures/
+game/*.csproj
+game/*.sln
+game/*.user
+game/*.pidb
+game/*.booproj
+game/*.unityproj
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

@@ -6,6 +6,8 @@ import torch
 from torch import nn
 from torch.utils.tensorboard import SummaryWriter
 
+from slopper.paths import CHECKPOINTS_DIR, RUNS_DIR
+
 SEED: Final[int] = 1234
 DEVICE: Final[str] = "cuda"
 
@@ -20,9 +22,8 @@ LEARNING_RATE: Final[float] = 1e-3
 TRAIN_STEPS: Final[int] = 2_000
 LOG_EVERY_STEPS: Final[int] = 50
 
-REPO_ROOT: Final[Path] = Path(__file__).resolve().parents[4]
-RUNS_DIR: Final[Path] = REPO_ROOT / "artifacts" / "runs" / "toy"
-CHECKPOINT_PATH: Final[Path] = REPO_ROOT / "artifacts" / "checkpoints" / "toy.pt"
+TOY_RUNS_DIR: Final[Path] = RUNS_DIR / "toy"
+CHECKPOINT_PATH: Final[Path] = CHECKPOINTS_DIR / "toy.pt"
 
 
 def make_dataset(sample_count: int, device: str) -> tuple[torch.Tensor, torch.Tensor]:
@@ -68,7 +69,7 @@ def train(model: nn.Module, inputs: torch.Tensor, targets: torch.Tensor, writer:
 
 def main() -> None:
     torch.manual_seed(SEED)
-    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    TOY_RUNS_DIR.mkdir(parents=True, exist_ok=True)
     CHECKPOINT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     inputs: torch.Tensor
@@ -76,7 +77,7 @@ def main() -> None:
     inputs, targets = make_dataset(SAMPLE_COUNT, DEVICE)
     model: nn.Module = build_model(HIDDEN_SIZE).to(DEVICE)
 
-    with SummaryWriter(log_dir=RUNS_DIR) as writer:
+    with SummaryWriter(log_dir=TOY_RUNS_DIR) as writer:
         train(model, inputs, targets, writer)
 
     torch.save(model.state_dict(), CHECKPOINT_PATH)
