@@ -188,6 +188,12 @@ uv run python -m slopper.data.wikisource_clean     # convert wiki markup to plai
 - **Modern editions:** texts scanned from editions published within the protection term are excluded.
 - **Attribution:** each cleaned text keeps its Wikisource title, link, license and a note of the changes made, as CC BY-SA requires.
 
+### Credits for your corpus
+```bash
+uv run python -m slopper.data.credits
+```
+This writes `<data dir>/credits/`: a `CREDITS.md` summary with every source and its donation page, plus the full list of texts used (Markdown for reading, TSV for tools), with authors, links, licenses and the volunteers who produced each text. Keep it next to anything you build or share from your corpus.
+
 ### Privacy defaults
 ```bash
 export HF_HUB_DISABLE_TELEMETRY=1
