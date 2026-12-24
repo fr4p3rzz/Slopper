@@ -33,5 +33,6 @@ class PoetConfig:
         return ((raw + FFN_ROUND_TO - 1) // FFN_ROUND_TO) * FFN_ROUND_TO
 
 
-POET_5M: Final[PoetConfig] = PoetConfig(name="poet-5m", dim=128, layers=4, heads=4, max_seq_len=256)
-POET_PRESETS: Final[dict[str, PoetConfig]] = {POET_5M.name: POET_5M}
+CYANIDE: Final[PoetConfig] = PoetConfig(name="cyanide", dim=128, layers=4, heads=4, max_seq_len=256)
+OPIUM: Final[PoetConfig] = PoetConfig(name="opium", dim=288, layers=10, heads=6, max_seq_len=512)
+POET_PRESETS: Final[dict[str, PoetConfig]] = {preset.name: preset for preset in (CYANIDE, OPIUM)}
