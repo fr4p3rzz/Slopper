@@ -202,6 +202,53 @@ uv run python -m slopper.tokenizer.train --vocab 28000   # or train a single siz
 ```
 The tokenizer is a byte-fallback BPE trained from scratch with SentencePiece on your own corpus: no external vocabulary. Both languages get the same weight in the sample, so neither is split into smaller pieces than the other. Each model is saved with a JSON file holding its settings, its test results and the hash of the manifest it was trained from.
 
+### The Poet family
+The Poet comes in three sizes, all with the same architecture and all trained from scratch on your own corpus. Each one is a ready-made recipe: model shape plus matching training settings.
+
+| Name | Parameters | Layers × width | Context | Purpose | Training time on an RTX 3080 |
+|---|---|---|---|---|---|
+| **Cyanide** | 4.4M | 4 × 128 | 256 tokens | Sanity checks, fast experiments | ~7 minutes |
+| **Opium** | 18M | 10 × 288 | 512 tokens | Everyday experiments | ~70 minutes |
+| **Absinthe** | ~120M | planned | ~1024 tokens | The final model | planned |
+
+Choose one with `--preset cyanide` or `--preset opium`.
+
+### Training the Poet
+```bash
+uv run python -m slopper.train.overfit --dashboard   # sanity check: the model must memorize one batch
+uv run python -m slopper.train.pretokenize           # encode the whole corpus once into binary shards
+uv run python -m slopper.train.pretrain --dashboard  # pretrain, with a live terminal dashboard
+uv run python -m slopper.train.dashboard             # follow the latest run from another terminal
+uv run python -m slopper.train.evolution             # how each probe sample evolved, step by step
+```
+- The trainer writes every measurement to `<data dir>/runs/<run>/events.jsonl`; the dashboard and the evolution view only read that file, so a run can be watched live or replayed later.
+- Checkpoints go to `<data dir>/checkpoints/<run>/` and record the manifest and tokenizer hashes.
+- The prompts used to probe the model during training can be set in `<data dir>/curation/probes.toml`:
+  ```toml
+  [[prompts]]
+  lang = "en"
+  text = "Once upon a time"
+
+  [guess]
+  lang = "en"
+  text = "The"
+  ```
+
+### Talking with the Poet
+```bash
+uv run python -m slopper.talk.console --model opium --lang it
+```
+Write the start of a text and the poet continues it in a few variants; an empty line lets it start from nothing. Commands such as `/temp`, `/topk`, `/topp`, `/rep`, `/len`, `/n` and `/seed` change how it writes, `/model` switches poet, `/again` rolls new variants and `/save N` keeps one in `<data dir>/favorites/favorites.jsonl`. `/help` lists them all.
+
+### Running the Poet outside Python
+```bash
+uv run python -m slopper.export.gguf_export   # latest checkpoint → <data dir>/gguf/<model>-step<N>.gguf
+```
+The GGUF file holds the weights, the architecture and the tokenizer vocabulary, and runs in [llama.cpp](https://github.com/ggml-org/llama.cpp) (built separately from its official source) and in the tools based on it. Start the prompt with a language tag, `<it>` or `<en>`:
+```bash
+llama-completion -m poet-5m-step12000.gguf -p "<en>Once upon a time" -n 80 --temp 0.8 -no-cnv
+```
+
 ### Privacy defaults
 ```bash
 export HF_HUB_DISABLE_TELEMETRY=1
@@ -222,6 +269,6 @@ Slopper ships **without any corpus and without any trained weights**, on purpose
 
 ## License
 
-The Slopper **code** is released under the [MIT License](LICENSE).
+The Slopper **code** is released under the [MITNC-1.1 License](LICENSE).
 
 The license covers the code only. Data you collect keeps its own license (public domain, CC0, CC BY, CC BY-SA…), as recorded in your manifest, and models you train inherit the obligations of the data they were trained on (for example, attribution for CC BY and CC BY-SA sources).
